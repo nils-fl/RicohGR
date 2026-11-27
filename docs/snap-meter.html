@@ -51,7 +51,7 @@ strong{font-weight:650}
 <li><a href="#firmware">3. What the firmware offers</a></li>
 <li><a href="#runs">4. Camera runs</a></li>
 <li><a href="#open">5. Still open</a></li>
-<li><a href="#flash">6. In firmware?</a></li>
+<li><a href="#flash">6. Firmware version (planned)</a></li>
 <li><a href="#repro">7. Reproducing</a></li>
 </ul></li>
 </ul>
@@ -452,17 +452,89 @@ records.</li>
 read-back may send Snap again over it.</li>
 </ul>
 
-<h2 id="flash">6. In firmware?</h2>
-<p>Discussed 2026-11-27, not started. A flashed meter would be new ARM
-code in the focus path: a hook where the AF run ends (the action word back
-to 1), a direct call of the <code>StillFocus</code> setter 0x532730f8
-instead of the relay, and the label and tag patches made permanent. It
-would bring Snap within a fraction of a second instead of 1.2 to 1.4 s,
-work from power-on without the card, and allow a real menu entry instead
-of a U mode. The card version is the place to settle the behaviour first:
-each change there is a card copy, in firmware a rebuild and a flash. Where
-it would go (GR Mod or an own build) is open; see
-<a href="firmware-mod-feasibility.html">firmware modification</a>.</p>
+<h2 id="flash">6. Firmware version (planned 2026-11-27)</h2>
+<p>A flashed meter for GR IIIx 1.60, built in GR Mod. Not started on a
+camera yet. The card version is where the behaviour was settled.</p>
+
+<h3 id="menu">Where it goes in the menu</h3>
+<p><strong>Decision:</strong> the still menu's Snap Focus Distance line
+opens a submenu with two lines, Distance (the stock list) and Snap Meter
+(Off / On). Snap Focus Distance is item 3 of the still menu, on its first
+page: id 0x02000060, title text 60, draw 0x53196fbc. It reads the snap cm
+at settings +0x130 (getter 0x53244008) and shows it through 0x532af020 and
+0x53291ec4 (Read). The still menu already holds 38 items, the most a tab
+descriptor holds, and GR Mod's date imprint uses the only free place there.
+A submenu adds no item. GR Mod already turns an existing line into a
+submenu on GR IIIx: End Screen in Setup, round 6 (<code>endscreen.ts</code>,
+<code>installGr3xMenuAdditions</code> in <code>datestamp.ts</code>, which
+every menu addition has to go through). The switch goes in a byte of the
+settings record. Those bytes are copied with U1 to U3, so the meter can be on
+in one U mode only, as it is today. GR Mod uses 0x9a1 to 0x9ab, and a free
+byte still has to be found by checking the factory-defaults initialiser.
+The options weighed against it: a new value in the Snap Focus Distance list
+(only done on GR IV, as Direct Flash), a line in Setup (room, but an odd
+place), and a build option without a menu.</p>
+
+<h3 id="design">How it would work</h3>
+<ul>
+<li><strong>Focus lock</strong> (Read): message 0x22408e19 reaches
+ShootingModel 0x532366cc. It sets <code>+0x2c</code> = 1 (RAM 0x55067984)
+and posts app event 0x15b, the AF beep and lamp through CaptureReadyModel
+0x532a7b7c. <strong>Release</strong>: message 0x22408e1a reaches
+0x53239bc8, which clears <code>+0x2c</code> and posts 0x15c. Both run in
+the AppMain task. A hook at the lock marks a measurement as pending, if the
+switch is on and the focus mode is an AF mode.</li>
+<li><strong>At release</strong> (Inferred design): read the lens mm (as
+the card does, so the lens has had time to settle), work out the snap
+distance (or the hyperfocal distance) and keep it in a RAM word. Then post
+app event <strong>0x76</strong>, the event Fn's AF/Snap toggle posts
+(Read: 0x53297694 → 0x5322782c → 0x53226dd4 → 0x532b0cec →
+0x532b0bf0(FocusModel, 10)). It goes through
+<code>0x532288b0(0x550645f0, 0x76, 0, 0)</code>, which does not block. The
+camera's own toggle then saves the AF mode and goes to Snap, and Fn goes
+back as it always does. The hook makes Fn's own checks first, since posting
+skips them: focus not already 10, <code>+0x2c</code> clear. Calling the
+<code>StillFocus</code> setter 0x532730f8 directly is avoided: it waits
+without a timeout on the lens/capture controller, and the receiver of that
+mailbox is not known.</li>
+<li><strong>The exact distance</strong> (Read): all seven snap slots and
+Infinity meet at 0x532af420 (<code>mov r0, r5</code>, r1 = mm), then
+<code>bl 0x532aeb68</code>, the lens command. A branch there replaces r1
+with the RAM word while Snap comes from the meter. That is one site
+instead of the seven slot rewrites.</li>
+<li><strong>The label:</strong> a text entry the hook owns for the snap
+label id (four characters, table index 0, as today), or a branch after
+0x53397108 in the draw. The widget skips an unchanged id, so the redraw
+needs a new id or +0xec.</li>
+<li><strong>Clearing:</strong> the word is cleared when Fn goes back to
+AF (0x532b0b68), on a dial turn, and when Snap Focus Distance is set in
+the menu.</li>
+<li><strong>Left out of the first version:</strong> the GRSNAP copyright
+tag (the maker note's snap distance, 0x0099, may be the better place) and
+the tracer.</li>
+</ul>
+
+<h3 id="phases">Steps</h3>
+<ol>
+<li><strong>RAM prototype from the card</strong> (chosen): the same hooks
+as RAM patches on the camera's current firmware. Nothing is flashed, and
+each change is a card copy. The hooks need a code area in RTOS RAM that
+nothing uses. This shows whether Snap applies at release, which runs 14
+and 15 left open (FocusModel's 0x177 handler 0x532af660 returns early while
+<code>+0x2c</code> or <code>+0x2d</code> is set, and runs again on 0x15c,
+Read).</li>
+<li><strong>GR Mod port:</strong> the hooks as a module, the submenu in
+<code>installGr3xMenuAdditions</code>, the settings byte with the
+guard, and a <code>snapMeter</code> key in the build recipe. Unicorn checks
+as for the date imprint and End Screen.</li>
+<li><strong>Test firmware,</strong> flashed once the prototype behaves.</li>
+</ol>
+<p>Still unknown: whether the lens has settled when the lock message
+arrives (reading at release avoids the question), what 0x15b's results 0
+to 5 mean for a focus that failed, and why Snap sent at release was lost
+in runs 14 and 15. Clashes to avoid in GR Mod: the dim-light AF words in
+the contrast AF code, the AF rectangle hooks (0x532afc0c, 0x532afe44,
+0x532afe74) and the settings hooks the guard already uses.</p>
 
 <h2 id="repro">7. Reproducing</h2>
 <pre><code>python3 tools/focus/focus_watch.py card --macro U1 --meter U2   # the card in work/focus-watch/
