@@ -47,6 +47,10 @@ versions are refused by the tools or simply not covered.
 | `firmware/` | *Ignored.* Official update files, downloaded by `tools/firmware/fetch_firmware.py` |
 | `work/` | *Ignored.* Everything generated: decoded images, caches, card files, camera logs |
 
+The trace of the camera's image pipeline (colour, tone, white balance, ISO, HDR Tone and the
+other image settings) lives in GR Lab, next to the renderer that uses it. Its tools read the
+decoded firmware from this repository's `work/`.
+
 The repository contains no firmware and none of its decoded content. Each
 developer downloads the official file from Ricoh.
 
