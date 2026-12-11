@@ -42,7 +42,7 @@ versions are refused by the tools or simply not covered.
 | `tools/recipes/` | Recipe library checks and the recipe card for Custom 1/2 |
 | `tools/focus/` | Focus bracketing: the probe cards, the bracket planner and card, frame checks |
 | `tools/tests/` | pytest for all of the above (`pytest tools/tests`) |
-| `RECIPES.TXT.example` | The recipe file format. Community recipe collections live in the companion repository [GR Lab](https://github.com/nils-fl/gr-lab) (`recipes/`) |
+| `RECIPES.TXT.example` | The recipe file format, with three example recipes |
 | `site/` | Static summary page (Cloudflare Workers assets); the maintainer's deployment |
 | `firmware/` | *Ignored.* Official update files, downloaded by `tools/firmware/fetch_firmware.py` |
 | `work/` | *Ignored.* Everything generated: decoded images, caches, card files, camera logs |
@@ -164,7 +164,7 @@ camera's Wi-Fi API, switches RAM patches ("arms") and reads the AF trace.
 
 ```sh
 python3 tools/recipes/recipe_card.py card                      # writes work/recipe-card/
-python3 tools/recipes/recipe_card.py lines ../GRLab/recipes/ricoh-recipes.txt "Reggie's Color Negative" --slot 1
+python3 tools/recipes/recipe_card.py lines RECIPES.TXT.example "Warm Slide" --slot 1
 ```
 
 Copy `work/recipe-card/*` to the card root, switch on (the AF lamp flashes
@@ -300,6 +300,13 @@ bracket cut off by switching off clears its copyright tag at the next power-on. 
 results behind it: [`docs/focus-bracketing.html` §8](docs/focus-bracketing.html#modes); the snap meter
 has its own document, [`docs/snap-meter.html`](docs/snap-meter.html).
 
+The snap meter alone, as a public card on U2 (auto and Fn variants, stock 1.60 or GR Mod; no macro
+stack, tag, tracer or Wi-Fi endpoint):
+
+```sh
+python3 tools/focus/snap_meter_release.py [--site]   # work/snap-meter-release/*.zip; --site: the download page too
+```
+
 ### 11. Focus probe 3 (stock firmware; run 2026-11-25)
 
 ```sh
@@ -366,6 +373,8 @@ script's docstring and in [`docs/focus-bracketing.html` §8](docs/focus-bracketi
 | `focus_probe3.py` | Probe 3 (setup 11): dial, distance through Mf, AF result, copyright tag |
 | `focus_watch.py` | Focus modes on the dial (setup 10): the watcher on the recipe card, the macro stack, the card and the log decoder |
 | `snap_meter.py` | The snap meter's part of the watcher (setup 10): its shell, constants, label patches and tracer decoding |
+| `meter_fw.py` | The snap meter's firmware hook as a RAM prototype (the Fn variant): the block, its loader and the free-space scan |
+| `snap_meter_release.py` | The public snap meter cards (setup 10): two zips with README, and the download page in `site/public/snap-meter/` |
 
 ## Documents
 

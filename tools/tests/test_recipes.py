@@ -178,20 +178,6 @@ def test_format_1_files_stay_format_1():
     assert out["canonical"].startswith("format 1\n")
 
 
-def test_community_recipe_files_are_valid():
-    """The community collections live in GR Lab (recipes/*.txt, shipped in its app); this
-    parser must accept them too. Needs a GRLab checkout next to this repository."""
-    files = sorted((ROOT.parent / "GRLab" / "recipes").glob("*.txt"))
-    if not files:
-        pytest.skip("no GRLab checkout next to this repository")
-    for path in files:
-        recs = r.parse(path.read_text())
-        assert recs, path
-        assert not [e for n, b in recs for e in r.check_recipe(n, b)], path
-        for name, body in recs:
-            assert body.get("source", "").startswith("https://"), (path.name, name)
-
-
 def test_text_that_a_file_cannot_hold():
     for bad in ("see #2", "two\nlines"):
         assert r.check_recipe("T", {"control": "standard", "note": bad}) == ["T: Note contains '#' or a line break"]

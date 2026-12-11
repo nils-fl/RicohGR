@@ -51,7 +51,7 @@ strong{font-weight:650}
 <li><a href="#firmware">3. What the firmware offers</a></li>
 <li><a href="#runs">4. Camera runs</a></li>
 <li><a href="#open">5. Still open</a></li>
-<li><a href="#flash">6. Firmware version (planned)</a></li>
+<li><a href="#flash">6. Firmware version (parked)</a></li>
 <li><a href="#repro">7. Reproducing</a></li>
 </ul></li>
 </ul>
@@ -66,7 +66,9 @@ Copyright. It runs on the stock firmware (and on GR Mod's dim-light AF
 build) from the recipe card: the focus-mode watcher of
 <a href="focus-bracketing.html#modes">focus bracketing §8</a> follows the
 dial and runs the macro stack on U1 and the meter on U2. Status
-2026-11-27: works; in camera run 19 every press was measured. Labels
+2026-11-27: works; in camera run 19 every press was measured. Since
+2026-12-01 it also exists as a public SD card of its own, on U2, in two
+variants (<a href="#public">§1, the public card</a>). Labels
 <strong>Read</strong>, <strong>Structural</strong>,
 <strong>Inferred</strong>, as in the other documents.</p>
 
@@ -89,6 +91,48 @@ the last one wins.</li>
 an AF done before the watcher started still counts. Power-off while in U2
 keeps Snap at the stock distance (the RAM patch is gone): turn the dial
 away and back, or press Fn.</p>
+
+<h3 id="public">The public card (2026-12-01)</h3>
+<p>The meter alone, for other GR IIIx owners: <code>python3
+tools/focus/snap_meter_release.py</code> writes
+<code>work/snap-meter-release/snap-meter-{auto,fn}-&lt;version&gt;.zip</code>.
+Each zip holds the "scripts on" files, the card's <code>SCRIPT</code> folder,
+the "scripts off" files and a <code>README.txt</code>. With
+<code>--site</code> the zips also go next to the download page
+<code>site/public/snap-meter/index.html</code>, with their SHA-256 written
+into it.</p>
+<ul>
+<li><strong>Auto</strong>: the relay meter described here (runs 17–19).</li>
+<li><strong>Fn</strong>: the hook of <a href="#prototype">§6</a>. Half-press,
+then Fn; Snap keeps the AF distance. Its block now sits in a zero page of the
+stock image (0x53001800), so it runs on stock 1.60 too.</li>
+<li>Both sit on U2. Against the developer card they leave out the
+following, so the camera's settings change only in focus mode and snap
+distance, as Fn changes them:
+<ul>
+<li>the macro stack;</li>
+<li>the GRSNAP copyright tag, the only change that could outlive a
+power-off;</li>
+<li>the tracer and <code>SCAN.BIN</code>;</li>
+<li>the Wi-Fi endpoint (no <code>httpd</code>, no CGIs; the pull relay
+stays).</li>
+</ul></li>
+<li>The watcher first reads the build identity word (0x53002038). On
+anything but a GR IIIx 1.60 it blinks five times (through the relay) and
+exits before it sends any setting or patch. This guard is now in the
+developer card too.</li>
+<li>A left-out mode is <code>-</code> in <code>WATCH.SH</code>, not
+<code>none</code>, the value <code>poll</code> gives when
+<code>/v1/props</code> fails. Before, a failed request with
+<code>--macro none</code> ran the macro stack.</li>
+<li>Before a retry batch and before Snap sent again ("snap lost"), the meter
+asks <code>/v1/props</code> for the dial and stops if it has left U2. Before,
+a dial turn within those seconds could put Snap into the new mode's
+settings.</li>
+<li>Status: Auto has run only on GR Mod's dim-light AF build, and Fn not yet
+in this form. Both need a run on stock 1.60 before they are published
+(<code>TESTED</code> in the builder feeds the README).</li>
+</ul>
 
 <h2 id="how">2. How it works</h2>
 <ul>
@@ -452,9 +496,11 @@ records.</li>
 read-back may send Snap again over it.</li>
 </ul>
 
-<h2 id="flash">6. Firmware version (planned 2026-11-27)</h2>
+<h2 id="flash">6. Firmware version (planned 2026-11-27, parked 2026-12-01)</h2>
 <p>A flashed meter for GR IIIx 1.60, built in GR Mod. Not started on a
-camera yet. The card version is where the behaviour was settled.</p>
+camera yet. The card version is where the behaviour was settled. Parked on
+2026-12-01: the meter is an SD-card feature only for now
+(<a href="#public">§1, the public card</a>).</p>
 
 <h3 id="menu">Where it goes in the menu</h3>
 <p><strong>Decision:</strong> the still menu's Snap Focus Distance line
@@ -514,6 +560,98 @@ tag (the maker note's snap distance, 0x0099, may be the better place) and
 the tracer.</li>
 </ul>
 
+<h3 id="prototype">The RAM prototype (2026-11-27, camera runs 20–24)</h3>
+<p><code>tools/focus/meter_fw.py</code>; the card is
+<code>focus_watch.py card --meter-fw</code>. On U2 the watcher loads the
+hooks with <code>FWM.BIN</code> and stays out of the way: no relay
+batches, no label, no tag.</p>
+<ul>
+<li><strong>Code area, since 2026-12-01: 0x53001800</strong>
+(Structural), in the stock image's zero page 0x53001000. That page lies
+between the boot code's last literal pool (0x53000d4c) and the build header
+at 0x53002000. Its standing:
+<ul>
+<li>zero in stock 1.60 and in GR Mod's build, whose first 16&nbsp;KB differ
+from stock in one word, 0x53000460;</li>
+<li>zero at runtime in run 21's scan of 0x53000000–0x53004000 on GR Mod's
+build;</li>
+<li>no movw/movt pair points into it. The two aligned words that do
+(0x53001174) sit in one high-entropy blob, stored twice at 0x53a59398 and
+0x53a7a078, and no <code>ldr</code> loads them;</li>
+<li>it lies in the same executable 1&nbsp;MB section as the boot code.</li>
+</ul>
+<code>FWM.BIN o</code> leaves the block in place, switched off, until the
+power-off. A core still running a stale <code>bl</code> from its I-cache
+then reaches the passthrough (<code>mov r0, r5</code>), not zeroes. Before
+2026-12-01 the area was 0x540ca000, one page inside the zero
+padding at the end of GR Mod's appended section, which only GR Mod has
+(the stock image ends at 0x540b55c0). GR Mod's code and data end
+at 0x540c8324, and the section, which is loaded with the image, ends at
+0x540cd5c0. No code in the camera's build refers to the padding.
+<ul>
+<li>Run 20: the first choice, 0x540d8000 past the section, was not zero,
+and <code>FWM.BIN</code> refused it (exit 8). Nothing was patched.</li>
+<li>Run 21: <code>SCAN.BIN</code> counted the nonzero words per page from
+0x540b5000 to 0x55000000. Every page from 0x540ce000 on holds data; the
+RTOS heap follows the image. Only 0x540c9000–0x540cd000 reads zero.</li>
+<li>The watcher scans the block's pages, 0x53000000–0x53004000 since
+2026-12-01 (0x540c8000–0x540ce000 before), before each load and after each
+unload (<code>meter_fw.py scan</code> reads the files). The public card
+does not scan.
+<code>FWM.BIN</code> still loads only into zeroes.</li>
+</ul></li>
+<li><strong>The block is read-only to the RTOS</strong> (Read, runs
+22–24). The boot page table at 0x53004000 maps 0x53000000–0x541fffff as
+1&nbsp;MB sections with APX set; RAM from 0x55000000 is writable. The first
+hooks kept counters in the block, and in runs 22–24 the camera hung at
+their first store. In each run the log stopped on U2, with no dial change
+after it. So the hooks now never write: <code>FWM.BIN</code>, from Linux, is
+the only writer (the switch, the hyperfocal distance).</li>
+<li><strong>Runs 25–26: Fn by hand.</strong>
+<ul>
+<li>Run 25: the release hook (0x53239be0, posting Fn's event 0x76 when
+<code>+0x2c</code> had been 1) never switched. The lock word 0x55067984
+never read 1 on a half-press; <code>+0x2d</code> read 1 at each shot, so it
+is capture busy.</li>
+<li>Run 26: Fn pressed by hand after AF, four times. In Snap the lens kept
+the AF distance (1590, 951, 449, 1748 mm) instead of going to the slot.
+Leaving U2 unpatched cleanly.</li>
+<li>The user prefers it that way: focus with a half-press, then Fn. The
+release hook is gone; one word is patched.</li>
+</ul></li>
+<li><strong>The patched word</strong>, 0x532af420 (ApplySnapDistance),
+stock in the camera's GR Mod build: with the switch on and a valid lens mm,
+r1 becomes min(lens, hyperfocal), at least 0.2&nbsp;m, as
+<code>meter()</code> does, for every slot (Infinity stays). Right after
+Fn, the lens is still where AF left it; in Snap it stands there, so a
+re-apply keeps it. On U2, every Snap (Fn or the menu) takes the lens
+distance.</li>
+<li><strong>The watcher's part:</strong>
+<ul>
+<li>it gives the hyperfocal distance for the aperture from
+<code>/v1/props</code> (and again when the aperture changes);</li>
+<li>after each AF run it writes the distance into the current snap slot's
+label, with the card meter's label patch, so Fn's Snap shows it. Only the
+0.3, 1.5, 2.5 and 3.5&nbsp;m settings have a four-character label: U2 must
+be saved with one of them;</li>
+<li>it logs the switch, the focus word, the snap cm and the lens mm
+whenever one changes;</li>
+<li>it unloads on leaving U2: the site and the label go back to stock and
+the block stays, unused.</li>
+</ul></li>
+<li><strong>Tests</strong> (<code>tools/tests/test_meter_fw.py</code>):
+<ul>
+<li>unicorn runs of the real handlers with the sites patched, the image
+and block mapped read-only, and stubbed callees: release (each condition,
+every AF mode, the branch after the site), and ApplySnapDistance (the seven
+slots stock, replaced, clamped, and Infinity kept);</li>
+<li>a check that the hook code stores only to the stack and the model;</li>
+<li><code>FWM.BIN</code> against a page model of <code>/dev/mem</code>;</li>
+<li><code>WATCH.SH</code> against the harness mocks.</li>
+</ul></li>
+</ul>
+<p>Run 27 should show the label on the screen after Fn.</p>
+
 <h3 id="phases">Steps</h3>
 <ol>
 <li><strong>RAM prototype from the card</strong> (chosen): the same hooks
@@ -539,7 +677,11 @@ the contrast AF code, the AF rectangle hooks (0x532afc0c, 0x532afe44,
 <h2 id="repro">7. Reproducing</h2>
 <pre><code>python3 tools/focus/focus_watch.py card --macro U1 --meter U2   # the card in work/focus-watch/
 python3 tools/focus/focus_watch.py log …/SCRIPT/RECIPE/RECIPE.LOG   # the last start, tracer decoded
-python3 -m pytest tools/tests/test_snap_meter.py tools/tests/test_samp.py</code></pre>
+python3 -m pytest tools/tests/test_snap_meter.py tools/tests/test_samp.py
+python3 tools/focus/focus_watch.py card --meter-fw                 # the firmware hooks' RAM prototype on U2
+python3 -m pytest tools/tests/test_meter_fw.py
+python3 tools/focus/snap_meter_release.py [--site]               # the public cards (§1), auto and fn
+python3 -m pytest tools/tests/test_snap_meter_release.py</code></pre>
 <p>The meter's shell, constants and RAM patches are in
 <code>tools/focus/snap_meter.py</code>; <code>focus_watch.py</code> puts
 them into <code>WATCH.SH</code>. <code>focus_watch.py log --all</code>

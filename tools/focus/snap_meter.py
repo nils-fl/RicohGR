@@ -217,6 +217,9 @@ meter_send() { # $2 "again": Snap the camera took back, the label is drawn alrea
   [ $zi4 -gt 0 ] && log meter set $zi4 focus $zf4 backup $zb4 cm $zcw
   [ "$zpre" != 1 ] && [ $zf4 = 10 ] && [ $zb4 = $zaf ] && [ "$zcw" = $1 ] && { zok=1; break; }
   [ $zi4 -lt 3 ] || break
+  # A retry, or Snap again after the camera took it back: only while the dial is still on the meter mode
+  # (a mode turned to meanwhile recalls its own settings, and Snap would go into them).
+  if [ $zi4 -gt 0 ] || [ "$2" = again ]; then pbstop; poll; [ "$zu" = "$ZMETER" ] || { log meter dial $zu; break; }; fi
   zi4=$((zi4 + 1))
   afbg
   { [ "$zpre" = 1 ] && printf "@MSETCM@" $zpv

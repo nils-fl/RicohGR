@@ -133,8 +133,18 @@ def solo_body(steps) -> str:
 
 # ---- card --------------------------------------------------------------------------
 
-def startup_ttl() -> bytes:
-    """Wait for Linux, start the endpoint, flash the AF lamp twice, then relay."""
+def startup_ttl(endpoint=True) -> bytes:
+    """Wait for Linux, start the endpoint, flash the AF lamp twice, then relay. endpoint False (the snap
+    meter's public card): no Wi-Fi endpoint, so nothing to check; REMOTE.SH start sets up the relay alone."""
+    serve = [
+        f"sendln 'lcmd sh {D}/REMOTE.SH check'",
+        "mpause 2000",
+        f"filesearch '{TTL_D}\\HTTPD.DEAD'",
+        "if result = 0 goto served",
+        f"sendln 'lcmd sh {D}/REMOTE.SH fg'",
+        "mpause 2000",
+        ":served",
+    ] if endpoint else []
     lines = [
         # GRKit: the RTOS builds its host-command tables after the script starts.
         "mpause 3000",
@@ -152,13 +162,7 @@ def startup_ttl() -> bytes:
         ":linux",
         f"sendln 'lcmd sh {D}/REMOTE.SH start'",
         "mpause 4000",
-        f"sendln 'lcmd sh {D}/REMOTE.SH check'",
-        "mpause 2000",
-        f"filesearch '{TTL_D}\\HTTPD.DEAD'",
-        "if result = 0 goto served",
-        f"sendln 'lcmd sh {D}/REMOTE.SH fg'",
-        "mpause 2000",
-        ":served",
+        *serve,
         "sendln 'Af_Led_On'", "mpause 500", "sendln 'Af_Led_Off'", "mpause 500",
         "sendln 'Af_Led_On'", "mpause 500", "sendln 'Af_Led_Off'",
         # The pull relay (af_debug_card.pull_relay_ttl): PULL.SH is the only moment
@@ -170,7 +174,9 @@ def startup_ttl() -> bytes:
     return ("\r\n".join(lines) + "\r\n").encode("ascii")
 
 
-def card_files() -> dict:
+def card_files(endpoint=True) -> dict:
+    """endpoint False: no httpd and no CGIs (no way in over Wi-Fi); the pull relay, PULL.SH, SOLO.LIB and
+    WATCH.SH start as before."""
     head = f"#!/bin/sh\nd={D}\nexec 2>>{WWW}/err.log\n"
     text = "printf 'Content-Type: text/plain\\r\\n\\r\\n'\n"
     cgi = {
@@ -194,6 +200,8 @@ def card_files() -> dict:
     pull_sh_text = pull_sh(WWW, D, "RECIPE.LOG", before=(
         f"if [ -f {WWW}/watch/tag.put ]; then cat {WWW}/watch/tag.put >$d/WATCH/TAG; rm -f {WWW}/watch/tag.put; c=1; fi\n"
         f"if [ -f {WWW}/watch/tag.del ]; then rm -f $d/WATCH/TAG {WWW}/watch/tag.del; c=1; fi\n"))
+    if not endpoint:
+        cgi = {}
     here = "".join(f"cat >{WWW}/cgi-bin/{k} <<'END_{k.upper()}'\n{v}END_{k.upper()}\n" for k, v in cgi.items())
     here += f"cat >{WWW}/RACK.SH <<'END_RACK'\n{rack_sh}END_RACK\n"
     here += f"cat >{WWW}/PULL.SH <<'END_PULL'\n{pull_sh_text}END_PULL\n"
@@ -223,23 +231,24 @@ def card_files() -> dict:
         f"o={WWW}/relay.idle; echo 'rseq = 0' >$o\n"
         f"{RELAY_PAD_SH}"
         "cat $o 1<>$d/RELAY.TTL; sync\n"
-        + here +
-        f"busybox chmod 755 {WWW}/cgi-bin/*\n"
-        f"echo 'GR recipe endpoint: /cgi-bin/uptime status log shell' >{WWW}/index.html\n"
-        "}\n"
+        + here
+        + (f"busybox chmod 755 {WWW}/cgi-bin/*\n"
+           f"echo 'GR recipe endpoint: /cgi-bin/uptime status log shell' >{WWW}/index.html\n" if endpoint else "")
+        + "}\n"
         + solo +
         "case $1 in\n"
-        f"start) rm -f $d/HTTPD.DEAD; setup; busybox httpd -p {REMOTE_PORT} -h {WWW}; echo \"$u start $?\" >>$d/RECIPE.LOG; solo ;;\n"
-        f"check) if netstat -ltn | grep -q ':{REMOTE_PORT} '; then echo \"$u up\" >>$d/RECIPE.LOG; "
+        + (f"start) rm -f $d/HTTPD.DEAD; setup; busybox httpd -p {REMOTE_PORT} -h {WWW}; echo \"$u start $?\" >>$d/RECIPE.LOG; solo ;;\n"
+           if endpoint else "start) setup; echo \"$u start relay\" >>$d/RECIPE.LOG; solo ;;\n") +
+        (f"check) if netstat -ltn | grep -q ':{REMOTE_PORT} '; then echo \"$u up\" >>$d/RECIPE.LOG; "
         "else echo dead >$d/HTTPD.DEAD; echo \"$u dead\" >>$d/RECIPE.LOG; fi ;;\n"
-        f"fg) echo \"$u fg\" >>$d/RECIPE.LOG; sync; busybox httpd -f -p {REMOTE_PORT} -h {WWW} ;;\n"
-        "esac\n"
+        f"fg) echo \"$u fg\" >>$d/RECIPE.LOG; sync; busybox httpd -f -p {REMOTE_PORT} -h {WWW} ;;\n" if endpoint else "")
+        + "esac\n"
         "sync\n"
     )
     # RELAY.TTL is not on the card: REMOTE.SH creates it (padded to one sector)
     # before the RTOS loop starts, then only overwrites it in place.
     return {
-        "SCRIPT/STARTUP.TTL": startup_ttl(),
+        "SCRIPT/STARTUP.TTL": startup_ttl(endpoint),
         f"{CARD_DIR}/MARK.SH": (f"d={D}\nread t _ </proc/uptime\necho \"$t\" >$d/BOOT.OK\n"
                                 "echo \"$t boot\" >>$d/RECIPE.LOG\nexit 0\n").encode(),
         f"{CARD_DIR}/REMOTE.SH": remote.encode("ascii"),

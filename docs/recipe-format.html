@@ -53,7 +53,6 @@ file format</a>
 recipe information</a></li>
 <li><a href="#firmware-values" id="toc-firmware-values">Value sets from
 the firmware</a></li>
-<li><a href="#community" id="toc-community">Community recipes</a></li>
 <li><a href="#checking-a-file" id="toc-checking-a-file">Checking a
 file</a></li>
 </ul></li>
@@ -327,53 +326,14 @@ younger than 45 s.</li>
 <code>recipe_card.py raw 'UserData Set StillImageControlNo2ParamStandardSaturation P1'</code>
 (with Custom 2 holding Standard). Check in the Image Control menu that
 Custom 2's saturation is +1.</li>
-<li>A full recipe: <code>recipe_card.py send ../GRLab/recipes/ricoh-recipes.txt
-"Reggie's Color Negative" --slot 1</code>. Check Custom 1 in the menu,
+<li>A full recipe: <code>recipe_card.py send RECIPES.TXT.example
+"Warm Slide" --slot 1</code>. Check Custom 1 in the menu,
 take a photo with it, then <code>recipe_card.py verify … </code> reads
 the photo's maker notes and compares them with the recipe.</li>
 <li>Power-cycle without the card and check again: do the values
 stay?</li>
 </ol>
 
-<h2 id="community">Community recipes</h2>
-<p>Three files in the <a href="https://github.com/nils-fl/gr-lab/tree/main/recipes">GR Lab</a> repository's <code>recipes/</code> (a checkout
-next to this one: <code>../GRLab/recipes/</code>) hold recipes published for the GR
-III / GR IIIx, read on 2026-11-20, with author and source link for each.
-The values are as published; none were checked on a
-camera. Reggie's Color Negative links to Reggie Ballesteros' own page
-(2023-12-29), which matches the bundled values for every setting it lists.</p>
-<table>
-<thead><tr><th>File</th><th>Source</th><th>Recipes</th></tr></thead>
-<tbody>
-<tr><td><code>recipes/luke-taylor.txt</code></td><td>Luke Taylor's <a
-href="https://seadragon-triangle-j7sg.squarespace.com/blog/category/Ricoh+GR+III">blog,
-category Ricoh GR III</a></td><td>24</td></tr>
-<tr><td><code>recipes/ricoh-recipes.txt</code></td><td>Ritchie Roesch's <a
-href="https://ricohrecipes.com/ricoh-gr-iii-recipes/">Ricoh Recipes</a>,
-the free ones from all eight collections; the 7 patron-only recipes are
-left out</td><td>38</td></tr>
-<tr><td><code>recipes/gr-blog.txt</code></td><td>Ricoh's <a
-href="https://www.grblog.jp/en/article/6509/">GR Blog</a> (factory
-Negative Film values; <a href="https://www.grblog.jp/en/article/7151/">Asakura's
-Negative Film</a>) and a <a
-href="https://gist.github.com/rey/b1d5d580738f28f95dac53e6d6af3c85">Kodak
-Portra gist</a></td><td>3</td></tr>
-</tbody>
-</table>
-<p>How the published values were turned into settings:</p>
-<ul>
-<li>An exposure range ("−1/3 to +1/3, typically") becomes its middle,
-rounded toward 0 to a third of a stop. The note keeps the range.</li>
-<li>"ISO up to 6400" is <code>iso_max</code>; a single ISO is
-<code>iso</code>.</li>
-<li>Luke Taylor's Bleach Bypass toning "White" (Ricoh Superia Summer) is
-read as the menu's W, Warm; the note says so.</li>
-<li>Values the firmware has no setting for are left out, with a note:
-Bleach Bypass toning "Red" (Vintage Fade Film) and Cross Process colour
-tone "Blue" (Xpro Teal).</li>
-<li>A setting the page does not give stays out. Ricoh's factory Negative
-Film values come without white balance.</li>
-</ul>
 <h2 id="checking-a-file">Checking a file</h2>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> tools/recipes/recipes.py RECIPES.TXT</span></code></pre></div>
 <ul>

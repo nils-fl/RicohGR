@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Snap meter for the GR IIIx</title>
+<meta name="description" content="An SD-card add-on for the Ricoh GR IIIx (firmware 1.60): focus on a subject on U2, and Snap uses exactly that distance. Nothing is flashed.">
+<style>
+:root {
+  --paper: #ffffff; --ink: #1a1a1a; --soft: #686868; --rule: #e3e3e3; --tint: #f4f4f4;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141414; --ink: #ececec; --soft: #9b9b9b; --rule: #2e2e2e; --tint: #1f1f1f;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 18px/1.62 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 52rem; margin: 0 auto; padding: 4rem 20px 5rem; }
+@media (min-width: 64rem) { body { font-size: 19px; } main { padding-top: 5rem; } }
+h1 { font-size: 2.4rem; line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 1.2rem; }
+h2 { font-size: 1.4rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; margin: 3.2rem 0 0.7rem; }
+h3 { font-size: 1.05rem; font-weight: 700; margin: 2rem 0 0.4rem; }
+p, li { margin: 0.6rem 0; }
+ol, ul { padding-left: 1.4rem; }
+.lede { font-size: 1.22rem; line-height: 1.5; margin: 0 0 1rem; }
+.meta { font-size: 0.85rem; color: var(--soft); margin: 0; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+code { font: 0.84em ui-monospace, "SF Mono", Menlo, monospace; background: var(--tint); padding: 0.05em 0.3em; border-radius: 3px; }
+
+/* the two variants, side by side */
+.variants { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin: 2.2rem 0 1rem; }
+.variant { border-top: 2px solid var(--ink); padding-top: 0.8rem; }
+.variant h3 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.variant .how { margin: 0 0 0.8rem; }
+.variant .dl { display: inline-block; font-weight: 700; margin: 0.2rem 0 0.4rem; }
+.variant .sha { font-size: 0.72rem; color: var(--soft); overflow-wrap: anywhere; margin: 0; }
+.variant .sha code { background: none; padding: 0; font-size: 1em; }
+.variant .status { font-size: 0.85rem; color: var(--soft); margin: 0.6rem 0 0; }
+@media (max-width: 40rem) { .variants { grid-template-columns: 1fr; } h1 { font-size: 1.9rem; } .lede { font-size: 1.1rem; } }
+
+dl.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); margin: 0 0 2rem; border-top: 1px solid var(--rule); }
+dl.facts dt, dl.facts dd { margin: 0; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+dl.facts dt { color: var(--soft); padding-right: 1rem; }
+@media (max-width: 34rem) { dl.facts { grid-template-columns: 1fr; } dl.facts dt { border-bottom: 0; padding-bottom: 0; } }
+.note { background: var(--tint); padding: 0.9rem 1.1rem; border-radius: 4px; margin: 1.6rem 0; }
+.note p { margin: 0.3rem 0; }
+footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>A snap meter for the Ricoh&nbsp;GR&nbsp;IIIx</h1>
+<p class="lede">Turn U2 on the mode dial into a snap meter: focus on your subject once, and Snap
+focus uses exactly that distance, not the nearest of the seven presets. The Snap label on
+the screen shows it (48cm, 1.6m, 12m).</p>
+<p class="meta">An SD-card add-on for the GR&nbsp;IIIx with firmware 1.60. Nothing is
+flashed. <a href="https://nflaschel.de">nflaschel.de</a></p>
+</header>
+
+<section class="variants" aria-label="Downloads">
+<div class="variant">
+<h3>Auto</h3>
+<p class="how">Half-press on the subject and release. About a second later the camera is in
+Snap at that distance by itself. Press Fn to go back to AF and measure again.</p>
+<a class="dl" href="snap-meter-auto-1.0.zip" download>snap-meter-auto-1.0.zip</a>
+<p class="sha">SHA-256 <code id="sha-auto">fd409d8bc11d38303f2178f22b9772ea6e3ebfd4ffd8921e67bef7d553573a66</code></p>
+<p class="status" id="status-auto">Tested on my camera with GR Mod's firmware build. Not yet run on stock 1.60.</p>
+</div>
+<div class="variant">
+<h3>Fn</h3>
+<p class="how">Half-press on the subject and let it focus, then press Fn. Snap keeps the
+distance AF found. Press Fn again to go back to AF.</p>
+<a class="dl" href="snap-meter-fn-1.0.zip" download>snap-meter-fn-1.0.zip</a>
+<p class="sha">SHA-256 <code id="sha-fn">40cf9e0f070d741c0245f837dd73a74caa20daf6a68842b975d136e8b57ac69a</code></p>
+<p class="status" id="status-fn">Not yet tested in this form.</p>
+</div>
+</section>
+
+<dl class="facts">
+<dt>Camera</dt><dd>Ricoh GR&nbsp;IIIx, firmware 1.60 (stock, or GR Mod's build)</dd>
+<dt>Mode</dt><dd>U2 only; U1, U3 and the other modes stay as they are</dd>
+<dt>Distance</dt><dd>The subject's, from 0.2&nbsp;m up to the hyperfocal distance for your aperture</dd>
+<dt>Changes to the camera</dt><dd>The exact distance and the label live only in memory and are gone at power-off. Auto also switches the focus mode to Snap, as Fn would. No firmware is flashed.</dd>
+<dt>SD scripts</dt><dd>Turned on once, and on until you turn them off (see “Removing it”)</dd>
+<dt>Network</dt><dd>None. No Wi-Fi access, nothing is sent anywhere.</dd>
+</dl>
+
+<h2>Setting it up</h2>
+<p>You need a card of its own, formatted in the camera, and a full battery. Each zip
+has a <code>README.txt</code> with the same steps.</p>
+<ol>
+<li><strong>Turn SD scripts on (once).</strong> Copy the two files in
+<code>1-turn-scripts-on</code> to the card root. Hold MENU and switch on. The camera shows
+“Mode Set Command”, then “Complete”, and switches itself off. Delete the two files. If it
+offers a firmware update or starts normally instead, stop: it is not a GR&nbsp;IIIx.</li>
+<li><strong>Copy the <code>SCRIPT</code> folder</strong> from <code>2-snap-meter</code> to the card
+root. On a Mac, run <code>dot_clean -m /Volumes/&lt;card&gt;</code> before ejecting.</li>
+<li><strong>Set up U2:</strong> focus AF-S (Select or Pinpoint), and the Fn button on AF/Snap toggle,
+set while on U2. For the Fn variant, also set Snap Focus Distance to 0.3, 1.5, 2.5 or 3.5&nbsp;m:
+only those labels have room for the measured distance. Then save the settings to U2 again,
+because each U mode keeps its own button setup.</li>
+</ol>
+<p>At every power-on the AF lamp blinks twice: the card is running. Five more blinks mean it
+is not a GR&nbsp;IIIx on 1.60, and the meter stops without changing any settings.</p>
+
+<h2>How it works</h2>
+<p>The camera can run a script from the card at power-on, through its own engineering
+features. The script watches the mode dial. On U2 it reads the lens position after each
+autofocus and moves the camera's snap distance to it, in the camera's memory. The Snap
+label's text is rewritten the same way. A subject beyond the hyperfocal distance gets the
+hyperfocal distance, so everything from there to infinity stays sharp.</p>
+<p>The two variants differ in who switches to Snap. In Auto the script does it, the way the
+Fn button would. In Fn you do it yourself, and a small hook in the camera's snap code gives
+Snap the distance the lens is already at. Leaving U2 puts everything back.</p>
+
+<h2>Removing it</h2>
+<ul>
+<li>Take the card out, or delete the <code>SCRIPT</code> folder. The camera is as before at
+the next power-on.</li>
+<li>To turn SD scripts off as well, copy the two files in <code>remove</code> to the card root,
+hold MENU and switch on, wait until the camera switches off, and delete the two files.</li>
+</ul>
+
+<div class="note">
+<p><strong>Unofficial, at your own risk.</strong> This is not made or supported by Ricoh.
+It changes no firmware, and a power-off undoes everything it does in memory. Auto sets
+Snap the way Fn does, so after a power-off in U2 the camera may still be in Snap at the
+stock distance: press Fn, or turn the dial away and back. The SD-script setting stays on
+until you turn it off as above.</p>
+<p>If the camera hangs, switch it off. If it does not respond, take the battery out, then
+start without the card. The card's log, <code>SCRIPT/RECIPE/RECIPE.LOG</code>, says what the
+meter did: please include it when you report a problem.</p>
+</div>
+
+<footer>
+<p class="meta">Personal project on my own camera; not affiliated with Ricoh. For the
+GR&nbsp;IIIx with firmware 1.60 only.</p>
+</footer>
+</main>
+</body>
+</html>

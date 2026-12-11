@@ -21,9 +21,11 @@ import focus_probe as fp  # noqa: E402
 import focus_probe3 as p3  # noqa: E402
 import focus_watch as fw  # noqa: E402
 import snap_meter as sm  # noqa: E402
+import meter_fw as mfw  # noqa: E402
 import recipe_card as rc  # noqa: E402
 
 SCRIPT = fw.watch_sh()
+SCRIPT_FW = fw.watch_sh(meter_fw=True)
 FUNCS = SCRIPT.split("log watch start", 1)[0]
 TEMPLATES = fw.templates()
 OBJ, LA, LB, LC = 0x5571A000, 0x55800000, 0x55900000, 0x55A00000
@@ -124,10 +126,12 @@ def value(a):
     O = C["obj"]
     fixed = {C["settings"]: O, O + C["focus"]: f | (b << 16), O + C["snap"]: c, O + C["fn"]: C["fnv"] << 16,
              O + C["cur"]: f << 16, O + C["pos"]: C["posv"], O + C["cpy"]: C["cpyv"], O + C["att"]: C["attv"],
-             C["lroot"]: C["la"], C["la"] + C["lensa"]: C["lb"], C["lb"]: C["lc"]}
+             C["lroot"]: C["la"], C["la"] + C["lensa"]: C["lb"], C["lb"]: C["lc"], C["idaddr"]: C["ident"]}
     fixed.update({int(k): v for k, v in C["extra"].items()})
     if a == C["lc"] + C["lensmm"]:
         return lens()
+    if C["cave"] and C["cave"] <= a < C["cave"] + 0x40:
+        return fwcb().get(str(a - C["cave"]), 0)
     if a == C["caf"]:
         return 2 if rd("afrun") == "1" else 1
     if C["s1"] is not None and a == C["s1w"]:
@@ -137,6 +141,14 @@ def value(a):
             return 1
         return 0
     return fixed.get(a)
+
+
+def fwcb():
+    return json.loads(rd("fwcb", "{}"))
+
+
+def fwset(cb):
+    open(f"{T}/fwcb", "w").write(json.dumps(cb))
 
 
 def ok(a):
@@ -162,6 +174,8 @@ elif mode == "samp":
         sys.exit(0)
     to, st, la, base, moved, fa, exp = [int(x, 16) for x in args[1:8]]
     extras = [int(x, 16) for x in args[8:]]
+    if len(extras) > 8:                            # as SAMP_S: at most 15 hex arguments
+        sys.exit(8)
     if any(x and not ok(x) for x in [la, fa] + extras):
         sys.exit(8)
     f = value(fa) if fa else 0
@@ -233,6 +247,29 @@ elif mode == "props":
     wr("cam", f"{f} {b} {c}")
     r = row(k)
     sys.stdout.write('HTTP/1.0 200 OK\r\n\r\n{"ssid":"S","exposureMode":"%s","av":"%s","avList":["2.8"]}\n' % (r[1], r[2]))
+elif mode == "fwm":
+    args = sys.argv[2:]
+    with open(f"{T}/fwm.txt", "a") as fh:
+        fh.write(" ".join(args) + "\n")
+    cb, k = fwcb(), C["cb"]
+    if int(rd("fwfail", "0")):
+        sys.exit(int(rd("fwfail")))
+    m = args[0] if args else ""
+    if m == "a":
+        cb.setdefault(str(k["magic"]), 1)
+        cb[str(k["hyper"])] = int(args[1], 16)
+        cb[str(k["on"])] = 1
+        wr("fwsites", 1)
+    elif not cb:
+        sys.exit(10)
+    elif m == "h":
+        cb[str(k["hyper"])] = int(args[1], 16)
+    elif m == "o":
+        cb[str(k["on"])] = 0
+        wr("fwsites", 0)
+    else:
+        sys.exit(9)
+    fwset(cb)
 elif mode == "batch":
     text = open(sys.argv[2]).read()
     f, b, c = cam()
@@ -265,7 +302,9 @@ elif mode == "batch":
 
 
 def run_watch(t, rows, cpy_first=0, attach=1, limit=None, lens_zero=0, tag_file=None, fn=3, lang=None,
-              samp=True, samp_broken=False, drop=0, drop_all=0, revert=0, pos=0, press=0, press_mm=700, af_slow=0):
+              samp=True, samp_broken=False, drop=0, drop_all=0, revert=0, pos=0, press=0, press_mm=700, af_slow=0,
+              meter_fw=False, fw_fail=0, snap_cm=250, script=None, ident=card.GR3X_160,
+              files=None):
     """rows: (props call k, U mode, av, last photo number, lens mm, focus code, uptime s); the state for props
     call k is the last row with row k <= k. Each round on the meter mode is one props call and one SAMP.BIN
     wait: the lens has settled when a wait sees the same moved lens as the wait before.
@@ -277,13 +316,17 @@ def run_watch(t, rows, cpy_first=0, attach=1, limit=None, lens_zero=0, tag_file=
     column "af" (AF landing where the lens was).
     lens_zero: the first that many lens reads give 0. tag_file: a WATCH/TAG the boot copied to RAM.
     fn: the Fn button setting. lang: the label chain answers (table index 0, whatever the language).
-    samp False: no SAMP.BIN (the PEEK path); samp_broken: it exits 8."""
+    samp False: no SAMP.BIN (the PEEK path); samp_broken: it exits 8.
+    meter_fw: the firmware hook (meter_fw.py): FWM.BIN keeps the control block in $T/fwcb; returns
+    (log, relay, FWM.BIN calls, patches). fw_fail: FWM.BIN exits with that code. snap_cm: the snap setting.
+    script: another WATCH.SH (the public cards); ident: the build identity word PEEK.BIN reads.
+    files: the card's WATCH/ file names; only those of the T/LB/CP binaries are installed (default: all)."""
     import json
     (t / "k").write_text("0\n")
     (t / "lz").write_text(f"{lens_zero}\n")
     for n, v in (("drop", drop), ("dropall", drop_all), ("revert", revert), ("press", press)):
         (t / n).write_text(f"{v}\n")
-    (t / "cam").write_text(f"{rows[0][5]} 13 250\n")
+    (t / "cam").write_text(f"{rows[0][5]} 13 {snap_cm}\n")
     (t / "table").write_text("\n".join(" ".join(map(str, r)) for r in rows) + "\n")
     extra = {}
     if lang is not None:
@@ -296,7 +339,10 @@ def run_watch(t, rows, cpy_first=0, attach=1, limit=None, lens_zero=0, tag_file=
                att=p3.OFF_ATTACH - 3, attv=attach << 24, lroot=p3.LENS_ROOT, la=LA, lensa=p3.LENS_A, lb=LB, lc=LC,
                lensmm=p3.LENS_MM, extra={str(k): v for k, v in extra.items()}, s1=None, s1w=0,
                caf=card.CAF_OBJECT + sm.CAF_ACTION, press_mm=press_mm, press=press, af_slow=af_slow,
-               samp_broken=samp_broken, codes={n: c for c, n in fw.FOCUS_NAMES.items()})
+               samp_broken=samp_broken, codes={n: c for c, n in fw.FOCUS_NAMES.items()},
+               cave=mfw.CAVE if meter_fw else 0, cb=mfw.CB, near=mfw.NEAR_MM, idaddr=card.RTOS_IDENTITY, ident=ident)
+    (t / "fwfail").write_text(f"{fw_fail}\n")
+
     (t / "cfg.json").write_text(json.dumps(cfg))
     (t / "mock.py").write_text(MOCK)
     b = bindir(t)
@@ -309,24 +355,30 @@ esac
 """)
     w = t / "w"
     w.mkdir()
+    has = (lambda n: True) if files is None else (lambda n: n in files)   # noqa: E731
     for k, (elf, _) in TEMPLATES.items():
-        (w / f"T{k}.BIN").write_bytes(elf)
-        (w / f"T{k}.BIN").chmod(0o755)   # as the boot copy leaves them on the camera
+        if has(f"T{k}.BIN"):
+            (w / f"T{k}.BIN").write_bytes(elf)
+            (w / f"T{k}.BIN").chmod(0o755)   # as the boot copy leaves them on the camera
     for n, (elf, _) in sm.label_templates().items():
-        (w / f"LB{n}.BIN").write_bytes(elf)
-        (w / f"LB{n}.BIN").chmod(0o755)
+        if has(f"LB{n}.BIN"):
+            (w / f"LB{n}.BIN").write_bytes(elf)
+            (w / f"LB{n}.BIN").chmod(0o755)
     for name in ("CPTAG", "CPEMPTY"):
-        x(w / f"{name}.BIN", "#!/bin/sh\n")
+        if has(f"{name}.BIN"):
+            x(w / f"{name}.BIN", "#!/bin/sh\n")
     if tag_file is not None:
         (w / "TAG").write_text(tag_file)
     x(w / "PEEK.BIN", '#!/bin/sh\nexec python3 $T/mock.py peek "$@"\n')
+    if meter_fw:
+        x(w / "FWM.BIN", '#!/bin/sh\nexec python3 $T/mock.py fwm "$@"\n')
     if samp:
         x(w / "SAMP.BIN", '#!/bin/sh\nexec python3 $T/mock.py samp "$@"\n')
     lib = (f"w={t}\nclobber() {{ t=9; k=9; q=9; o=9; l=9; v=9; a=9; }}\n"
            f"log() {{ echo \"$*\" >>{t}/log.txt; clobber; }}\n"
            f"b() {{ cat >{t}/batch.txt; cat {t}/batch.txt >>{t}/relay.txt; echo ---- >>{t}/relay.txt; "
            f"python3 $T/mock.py batch {t}/batch.txt; clobber; }}\n")
-    s = SCRIPT.replace(f". {rc.WWW}/SOLO.LIB", f". {t}/lib.sh").replace(f"W={fw.RAM}", f"W={w}")
+    s = (script or (SCRIPT_FW if meter_fw else SCRIPT)).replace(f". {rc.WWW}/SOLO.LIB", f". {t}/lib.sh").replace(f"W={fw.RAM}", f"W={w}")
     s = s.replace('pt() { "$@"; }', 'pt() { [ -x "$1" ] || { echo "$(basename $1) not executable" >>$T/patch.txt; return 126; }; echo "$(basename $1) $2" >>$T/patch.txt; }')
     s = s.replace("zup() { read zq0 _ </proc/uptime; echo ${zq0%.*}; }", "zup() { python3 $T/mock.py state 7; }")
     s = s.replace("sleep 2 )", ":; )")
@@ -338,6 +390,8 @@ esac
     env = dict(os.environ, T=str(t), PATH=f"{b}:{os.environ['PATH']}")
     subprocess.run(["sh", str(t / "watch.sh")], env=env, check=True, timeout=600)
     read = lambda n: (t / n).read_text() if (t / n).exists() else ""   # noqa: E731
+    if meter_fw:
+        return read("log.txt"), read("relay.txt"), read("fwm.txt"), read("patch.txt")
     return read("log.txt"), read("relay.txt"), read("patch.txt")
 
 

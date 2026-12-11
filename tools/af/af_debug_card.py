@@ -1077,6 +1077,19 @@ def samp_bin():
 
 def arm_elf(source):
     """Assemble ARM source with clang and wrap its .text in a static ELF."""
+    import struct
+    code = arm_text(source)
+    # One PT_LOAD segment (read + execute) at 0x10000; the code follows the headers.
+    base, headers = 0x10000, 52 + 32
+    size = headers + len(code)
+    ehdr = b"\x7fELF" + bytes([1, 1, 1, 0]) + bytes(8) + struct.pack(
+        "<HHIIIIIHHHHHH", 2, 40, 1, base + headers, 52, 0, 0x05000200, 52, 32, 1, 0, 0, 0)
+    phdr = struct.pack("<8I", 1, 0, base, base, size, size, 5, 0x1000)
+    return ehdr + phdr + code
+
+
+def arm_text(source):
+    """Assemble ARM source with clang: the bytes of its .text (PC-relative references only)."""
     import struct, subprocess, tempfile
     with tempfile.TemporaryDirectory() as tmp:
         src, obj = Path(tmp, "memrd.S"), Path(tmp, "memrd.o")
@@ -1092,14 +1105,7 @@ def arm_elf(source):
     if any(name(sec).startswith(b".rel") for sec in secs):
         sys.exit("the object has relocations; it must use PC-relative references only")
     text = next(sec for sec in secs if name(sec) == b".text")
-    code = o[text[4]:text[4] + text[5]]
-    # One PT_LOAD segment (read + execute) at 0x10000; the code follows the headers.
-    base, headers = 0x10000, 52 + 32
-    size = headers + len(code)
-    ehdr = b"\x7fELF" + bytes([1, 1, 1, 0]) + bytes(8) + struct.pack(
-        "<HHIIIIIHHHHHH", 2, 40, 1, base + headers, 52, 0, 0x05000200, 52, 32, 1, 0, 0, 0)
-    phdr = struct.pack("<8I", 1, 0, base, base, size, size, 5, 0x1000)
-    return ehdr + phdr + code
+    return o[text[4]:text[4] + text[5]]
 
 
 # The AF-C fast-drive patch (prototype). In the selector 0x533f70a4 the AF-C

@@ -128,7 +128,7 @@ def test_card_and_script():
     assert r.returncode == 0, r.stderr
     remote = files[f"{rc.CARD_DIR}/REMOTE.SH"].decode()
     assert "WATCH.SH" in remote and f"cp $d/WATCH/* {rc.WWW}/watch/" in remote
-    assert fw.watch_sh("U3", "none").count("ZMACRO=U3; ZMETER=none") == 1
+    assert fw.watch_sh("U3", "none").count("ZMACRO=U3; ZMETER=-") == 1
 
 
 def test_frame_batch_fits_the_relay():

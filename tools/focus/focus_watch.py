@@ -43,6 +43,7 @@ import focus_bracket as fb  # noqa: E402
 import focus_probe as fp  # noqa: E402
 import focus_probe3 as p3  # noqa: E402
 import snap_meter as sm  # noqa: E402
+import meter_fw as mfw  # noqa: E402
 import recipe_card as rc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,7 @@ WATCH_DIR = "SCRIPT/RECIPE/WATCH"
 RAM = f"{rc.WWW}/watch"
 U_MODES = ("U1", "U2", "U3", "U4", "U5", "none")
 FOCUS_NAMES = p3.FOCUS_NAMES
+NO_MODE = "-"      # a mode left out: never a dial value (poll gives "none" when /v1/props fails)
 SLOT_CM = [cm for cm, _ in fb.SLOTS]
 MIN_FRAMES, MACRO_TIMEOUT_S = 5, 60
 PLACEHOLDER = 0x5A5A0000
@@ -197,9 +199,9 @@ macro_step() {
 
 # The main loop: follows the dial, hands each round to its mode.
 SCRIPT_MAIN = r"""log watch start macro $ZMACRO meter $ZMETER
-# A tag left by a power-off (bracket or Snap): cleared at the first quiet moment, not before the loop.
-if [ -f $W/TAG ]; then read za0 _ <$W/TAG; log tag leftover attach ${za0:-none}; ztag=1; zmtag=1; zleft=1; else tagcheck; fi
-zmode=; zstate=idle
+# Not a GR IIIx on 1.60 (the build's identity word): nothing is sent to the camera, five blinks, the end.
+zid=$(num @IDADDR@); [ "$zid" = @IDWORD@ ] || { log watch off not GR IIIx 1.60 id ${zid:-none}; blinks 5; exit 0; }
+""" + "{TAGSTART}" + r"""zmode=; zstate=idle
 while :; do
  if [ "$zmode" = "$ZMETER" ]; then pollbg; else poll; fi
  if [ "$zu" != "$zmode" ]; then meter_off; [ "$zu" = "$ZMETER" ] || { mtagoff; zleft=; }; [ "$zmode" = "$ZMETER" ] && meter_leave
@@ -214,12 +216,19 @@ while :; do
 done
 """
 
+# A tag left by a power-off (bracket or Snap): cleared at the first quiet moment, not before the loop.
+TAG_START = ("if [ -f $W/TAG ]; then read za0 _ <$W/TAG; log tag leftover attach ${za0:-none}; ztag=1; zmtag=1; zleft=1; "
+             "else tagcheck; fi\n")
+NO_TAG_START = "ztag=; zmtag=\n"         # the public card: the copyright is never touched
+SCRIPT_MAIN = SCRIPT_MAIN.replace("{TAGSTART}", TAG_START)
 SCRIPT = SCRIPT_HEAD + sm.SH_HELPERS + SCRIPT_MACRO + sm.SH_MODE + SCRIPT_MAIN
 
 
 
 
-def watch_sh(macro="U1", meter="U2"):
+def watch_sh(macro="U1", meter="U2", meter_fw=False, tag=True, trace=True, scan=True):
+    """tag False: no copyright tag (bracket or Snap); trace False: no tracer; scan False: no SCAN.BIN runs
+    (meter_fw). All three off make the public card (snap_meter_release.py)."""
     t = templates()
     tpl = " ".join(f"{k}) printf '" + "".join(f"{off} {cond} {j}\\n" for off, cond, j in rows) + "' ;;"
                    for k, (_, rows) in t.items())
@@ -227,7 +236,8 @@ def watch_sh(macro="U1", meter="U2"):
         ("UserData Set StillSnapDistanceCm {slot}", fb.SET_PAUSE), ("UserData Set StillFocus Infinity", fb.SWITCH_MS),
         ("UserData Set StillFocus Snap", fb.SWITCH_MS)] + [(c[1], c[2]) for c in fb.press()])
     subs = {
-        "@WWW@": rc.WWW, "@D@": rc.D, "@RAM@": RAM, "@MACRO@": macro, "@METER@": meter,
+        "@WWW@": rc.WWW, "@D@": rc.D, "@RAM@": RAM, "@MACRO@": NO_MODE if macro == "none" else macro,
+        "@METER@": NO_MODE if meter == "none" else meter,
         "@SETTINGS@": f"{p3.SETTINGS_PTR:x}", "@LENSROOT@": f"{p3.LENS_ROOT:x}", "@LENSA@": f"{p3.LENS_A:#x}",
         "@LENSMM@": f"{p3.LENS_MM:#x}", "@OFFFOCUS@": f"{p3.OFF['focus']:#x}", "@OFFSNAP@": f"{p3.OFF['snap']:#x}",
         "@CPYWORD@": f"{p3.OFF_COPYRIGHT - 1:#x}", "@ATTWORD@": f"{p3.OFF_ATTACH - 3:#x}",
@@ -240,9 +250,14 @@ def watch_sh(macro="U1", meter="U2"):
         "@COC@": repr(fb.COC_M), "@FOCAL@": repr(fb.FOCAL_M), "@STEP@": repr(1 - 0.25),
         "@MINFRAMES@": str(MIN_FRAMES), "@MAXFRAMES@": str(fb.MAX_FRAMES), "@ROUND@": str(fb.ROUND),
         "@SLOTS@": " ".join(map(str, SLOT_CM)), "@PAUSE@": str(fb.SET_PAUSE), "@TIMEOUT@": str(MACRO_TIMEOUT_S),
+        "@IDADDR@": f"{card.RTOS_IDENTITY:x}", "@IDWORD@": str(card.GR3X_160),
     }
     subs.update(sm.subs())
-    s = SCRIPT
+    subs.update(mfw.subs())
+    if not trace:
+        subs["@TRMAX@"] = "0"
+    main = SCRIPT_MAIN if tag else SCRIPT_MAIN.replace(TAG_START, NO_TAG_START)
+    s = SCRIPT.replace(SCRIPT_MAIN, (mfw.sh_mode(scan) if meter_fw else "") + main)
     for k, v in subs.items():
         s = s.replace(k, v)
     if "@" in s.replace("$@", ""):
@@ -250,19 +265,28 @@ def watch_sh(macro="U1", meter="U2"):
     return s
 
 
-def card_files(macro="U1", meter="U2", clear_tag=None):
+def card_files(macro="U1", meter="U2", clear_tag=None, meter_fw=False, tag=True, trace=True, scan=True,
+               endpoint=True):
     """clear_tag "On"/"Off": a WATCH/TAG as a bracket cut off by a power-off leaves it, so the first
-    start clears the copyright and sets attach back to that."""
-    files = dict(rc.card_files())
+    start clears the copyright and sets attach back to that. tag, trace, scan: as watch_sh (no tag: no
+    copyright patches on the card); endpoint: the recipe card's Wi-Fi endpoint (recipe_card.card_files)."""
+    files = dict(rc.card_files(endpoint=endpoint))
     if clear_tag:
         files[f"{WATCH_DIR}/TAG"] = b"0\n" if clear_tag == "On" else b"1\n"
-    files[f"{rc.CARD_DIR}/WATCH.SH"] = watch_sh(macro, meter).encode("ascii")
+    files[f"{rc.CARD_DIR}/WATCH.SH"] = watch_sh(macro, meter, meter_fw, tag, trace, scan).encode("ascii")
     files[f"{WATCH_DIR}/PEEK.BIN"] = card.peek_bin()
     for k, (elf, _) in templates().items():
+        if macro == "none" and isinstance(k, int):
+            continue                                 # the bracket's rounds: only the macro stack uses them
+        if (meter == "none" or meter_fw) and not isinstance(k, int):
+            continue                                 # TS0..TS6: only the relay meter (meter_on) uses them
         files[f"{WATCH_DIR}/T{k}.BIN"] = elf                 # T1..T7.BIN, TS0..TS6.BIN
     files.update(sm.card_files(WATCH_DIR))           # SAMP.BIN, LB1..LB6.BIN
-    files[f"{WATCH_DIR}/CPTAG.BIN"] = card.multipatch_bin([p3.COPYRIGHT_LEN, p3.COPYRIGHT_END])
-    files[f"{WATCH_DIR}/CPEMPTY.BIN"] = card.multipatch_bin([p3.COPYRIGHT_EMPTY])
+    if meter_fw:
+        files.update(mfw.card_files(WATCH_DIR, scan))  # FWM.BIN (SCAN.BIN)
+    if tag:
+        files[f"{WATCH_DIR}/CPTAG.BIN"] = card.multipatch_bin([p3.COPYRIGHT_LEN, p3.COPYRIGHT_END])
+        files[f"{WATCH_DIR}/CPEMPTY.BIN"] = card.multipatch_bin([p3.COPYRIGHT_EMPTY])
     return files
 
 
@@ -305,6 +329,8 @@ def main():
     c.add_argument("--meter", choices=U_MODES, default="U2")
     c.add_argument("--clear-tag", choices=("On", "Off"),
                    help="clear a copyright tag left by a cut-off bracket at the first start; attach set to this")
+    c.add_argument("--meter-fw", action="store_true",
+                   help="the meter through the firmware hooks loaded from the card (meter_fw.py), RAM prototype")
     a = ap.parse_args()
     if a.cmd == "log":
         for t, text in decode_log(a.file.read_text(errors="replace").splitlines(), a.all):
@@ -312,10 +338,10 @@ def main():
         return
     if a.macro == a.meter != "none":
         sys.exit("--macro and --meter need different U modes")
-    bad = fb.check() + p3.check()
+    bad = fb.check() + p3.check() + (mfw.check() if a.meter_fw else [])
     if bad:
         sys.exit("the patch sites do not match this image:\n  " + "\n  ".join(bad))
-    files = card_files(a.macro, a.meter, a.clear_tag)
+    files = card_files(a.macro, a.meter, a.clear_tag, a.meter_fw)
     if a.out.exists():
         shutil.rmtree(a.out)
     for rel, data in files.items():
@@ -325,7 +351,7 @@ def main():
     r = subprocess.run(["sh", "-n", str(a.out / rc.CARD_DIR / "WATCH.SH")], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr)
-    print(f"WATCH: macro stack on {a.macro}, snap meter on {a.meter}; no SESSION.ON (runs at every power-on)")
+    print(f"WATCH: macro stack on {a.macro}, snap meter on {a.meter}{' (firmware hooks)' if a.meter_fw else ''}; no SESSION.ON (runs at every power-on)")
     print(f"wrote {a.out}/SCRIPT (copy onto the card root)")
 
 
