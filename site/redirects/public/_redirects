@@ -1,0 +1,10 @@
+# gr.nflaschel.de -> nflaschel.de/gr/
+# Exact rules only, plus the catch-all: live (not in wrangler dev) /* wins over /snap-meter/*.
+/ https://nflaschel.de/gr/autofocus/ 301
+/snap-meter https://nflaschel.de/gr/snap-meter/ 301
+/snap-meter/ https://nflaschel.de/gr/snap-meter/ 301
+/snap-meter/snap-meter-auto-1.0.zip https://nflaschel.de/gr/snap-meter/ 301
+/snap-meter/snap-meter-fn-1.0.zip https://nflaschel.de/gr/snap-meter/ 301
+/snap-meter/snap-meter-auto-1.0.1.zip https://nflaschel.de/gr/snap-meter/snap-meter-auto-1.0.1.zip 301
+/snap-meter/snap-meter-fn-1.0.1.zip https://nflaschel.de/gr/snap-meter/snap-meter-fn-1.0.1.zip 301
+/* https://nflaschel.de/gr/ 301

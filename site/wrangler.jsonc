@@ -3,7 +3,7 @@
   // nflaschel.de/gr/autofocus/ and /gr/snap-meter/. The overview at /gr/ and the rest of
   // nflaschel.de come from the PersonalLandingPage repo; these routes take precedence over it.
   // Deploy from this folder: wrangler deploy
-  // gr.nflaschel.de is a separate Worker (gr-af-study), last deployed from commit 04c3244.
+  // gr.nflaschel.de, the old address, only redirects here: redirects/.
   "name": "gr-pages",
   "compatibility_date": "2026-10-18",
   "assets": { "directory": "./public", "base_path": "/gr" },

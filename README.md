@@ -43,7 +43,7 @@ versions are refused by the tools or simply not covered.
 | `tools/focus/` | Focus bracketing: the probe cards, the bracket planner and card, frame checks |
 | `tools/tests/` | pytest for all of the above (`pytest tools/tests`) |
 | `RECIPES.TXT.example` | The recipe file format, with three example recipes |
-| `site/` | Static summary page (Cloudflare Workers assets); the maintainer's deployment |
+| `site/` | The public pages at nflaschel.de/gr/autofocus/ and /gr/snap-meter/ (Cloudflare Workers assets), and in `redirects/` the old address gr.nflaschel.de; the maintainer's deployment |
 | `firmware/` | *Ignored.* Official update files, downloaded by `tools/firmware/fetch_firmware.py` |
 | `work/` | *Ignored.* Everything generated: decoded images, caches, card files, camera logs |
 

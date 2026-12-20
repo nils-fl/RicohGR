@@ -1,0 +1,8 @@
+{
+  // gr.nflaschel.de, the pages' old address: permanent redirects only (public/_redirects).
+  // Deploy from this folder: wrangler deploy
+  "name": "gr-af-study",
+  "compatibility_date": "2026-10-18",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "gr.nflaschel.de", "custom_domain": true }]
+}
