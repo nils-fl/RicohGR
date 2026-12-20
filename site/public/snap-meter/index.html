@@ -64,7 +64,8 @@ footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule
 focus uses exactly that distance, not the nearest of the seven presets. The Snap label on
 the screen shows it (48cm, 1.6m, 12m).</p>
 <p class="meta">An SD-card add-on for the GR&nbsp;IIIx with firmware 1.60. Nothing is
-flashed. <a href="https://nflaschel.de">nflaschel.de</a></p>
+flashed. See also: <a href="/">faster autofocus in dim light</a>.
+<a href="https://nflaschel.de">nflaschel.de</a></p>
 </header>
 
 <section class="variants" aria-label="Downloads">
@@ -72,20 +73,29 @@ flashed. <a href="https://nflaschel.de">nflaschel.de</a></p>
 <h3>Auto</h3>
 <p class="how">Half-press on the subject and release. About a second later the camera is in
 Snap at that distance by itself. Press Fn to go back to AF and measure again.</p>
-<a class="dl" href="snap-meter-auto-1.0.zip" download>snap-meter-auto-1.0.zip</a>
-<p class="sha">SHA-256 <code id="sha-auto">fd409d8bc11d38303f2178f22b9772ea6e3ebfd4ffd8921e67bef7d553573a66</code></p>
-<p class="status" id="status-auto">Tested on my camera with GR Mod's firmware build. Not yet run on stock 1.60.</p>
+<a class="dl" href="snap-meter-auto-1.0.1.zip" download>snap-meter-auto-1.0.1.zip</a>
+<p class="sha">SHA-256 <code id="sha-auto">84bd9816c03014f093935e6339822153e96f42365bdda9b02966f8b085bb42e3</code></p>
+<p class="status" id="status-auto">Tested on my camera with stock firmware 1.60 and with GR Mod's build.</p>
 </div>
 <div class="variant">
 <h3>Fn</h3>
 <p class="how">Half-press on the subject and let it focus, then press Fn. Snap keeps the
 distance AF found. Press Fn again to go back to AF.</p>
-<a class="dl" href="snap-meter-fn-1.0.zip" download>snap-meter-fn-1.0.zip</a>
-<p class="sha">SHA-256 <code id="sha-fn">40cf9e0f070d741c0245f837dd73a74caa20daf6a68842b975d136e8b57ac69a</code></p>
-<p class="status" id="status-fn">Not yet tested in this form.</p>
+<a class="dl" href="snap-meter-fn-1.0.1.zip" download>snap-meter-fn-1.0.1.zip</a>
+<p class="sha">SHA-256 <code id="sha-fn">cd2a29396c2ef66c5ba0524425521ad35863f162b282856b714bb2c309d5bb73</code></p>
+<p class="status" id="status-fn">Tested on my camera with stock firmware 1.60.</p>
 </div>
 </section>
 
+<h2>Now in GRKit</h2>
+<p>I <a href="https://github.com/ahonn/GRKit/issues/159">offered the snap meter to GRKit</a>, and
+<a href="https://github.com/ahonn/GRKit/releases/tag/v1.8.0">GRKit 1.8.0</a> has
+<a href="https://grkit.app/docs/settings/#focus"><em>AF to Snap</em></a>: it keeps the distance
+of the last autofocus when you change the focus to Snap, and the Snap distance on the screen
+shows it. You use it like the Fn variant here. I don't have time to maintain this card, so
+GRKit is the better choice for everyday use.</p>
+
+<h2>This card in short</h2>
 <dl class="facts">
 <dt>Camera</dt><dd>Ricoh GR&nbsp;IIIx, firmware 1.60 (stock, or GR Mod's build)</dd>
 <dt>Mode</dt><dd>U2 only; U1, U3 and the other modes stay as they are</dd>

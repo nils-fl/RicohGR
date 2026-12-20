@@ -43,10 +43,9 @@ DATE = (2026, 12, 1, 0, 0, 0)
 ON_DIR, CARD_DIR, OFF_DIR = "1-turn-scripts-on", "2-snap-meter", "remove"
 # What the camera runs have shown, per variant: update after each run before building a release.
 TESTED = {
-    "auto": "GR IIIx 1.60 with GR Mod's dim-light AF build, camera runs 17-19 (2026-11-27). "
-            "Not yet run on stock 1.60.",
-    "fn": "Not yet run in this form. The hook worked from GR Mod's padding in camera runs 25-26 (2026-11-27); "
-          "this card puts it in the stock image's zero page and shows the distance on the label.",
+    "auto": "GR IIIx with stock firmware 1.60, and with GR Mod's dim-light AF build "
+            "(camera runs 17-19, 2026-11-27).",
+    "fn": "GR IIIx with stock firmware 1.60.",
 }
 
 

@@ -136,10 +136,24 @@ about a third.</p>
 <p><strong>This is research, not a release.</strong> For the tests, the changes were
 written into the running firmware's memory through the camera's own Linux side, so each
 one was gone after a power cycle. Since then I have flashed the setting into my own
-camera's firmware, so it is active from power-on. The modified firmware is not offered
-for download: it is unofficial, specific to firmware 1.60, and tested on one camera, on a
-tripod, in a handful of indoor scenes. Real-world shooting and the
+camera's firmware, so it is active from power-on. I don't offer that build for download,
+but GR Mod and GRKit now include the setting (see below). My tests cover firmware 1.60 on
+one camera, on a tripod, in a handful of indoor scenes. Real-world shooting and the
 sharpness of the resulting photos have not been checked yet.</p>
+
+<h2>Where it is used now</h2>
+<ul>
+<li><strong>GR Mod</strong> has it since
+<a href="https://github.com/Maxwooow/Ricoh-GRMod/releases/tag/v0.9.5">version 0.9.5</a> as
+<em>Faster AF in low light</em>, for the GR&nbsp;IIIx and the GR&nbsp;III, off by default. I
+contributed the GR&nbsp;IIIx version
+(<a href="https://github.com/Maxwooow/Ricoh-GRMod/pull/69">pull request</a>).</li>
+<li><strong>GRKit</strong> has <a href="https://grkit.app/docs/settings/#focus"><em>Low-Light
+AF</em></a> since <a href="https://github.com/ahonn/GRKit/releases/tag/v1.8.0">version
+1.8.0</a>. It builds on this study and runs from the SD card, without flashing.</li>
+</ul>
+<p>My other GR&nbsp;IIIx project, the <a href="/snap-meter/">snap meter</a>, uses the autofocus
+to set the Snap distance.</p>
 
 <h2>How the AF decides</h2>
 <p>The GR IIIx combines phase detection with contrast AF, and the final focus comes
@@ -272,8 +286,8 @@ not as a replacement for understanding the firmware.</p>
 
 <footer>
 <p class="meta">Personal research on my own camera; not affiliated with Ricoh.
-Firmware addresses refer to GR IIIx firmware 1.60 only. The working notes behind
-this page (decoded code paths, every session's data) are kept privately.</p>
+Firmware addresses refer to GR IIIx firmware 1.60 only. The tools and working notes behind
+this page are <a href="https://github.com/nils-fl/RicohGR">on GitHub</a>.</p>
 </footer>
 </main>
 <div id="tip" role="tooltip"></div>
