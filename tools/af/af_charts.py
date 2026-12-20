@@ -1002,7 +1002,7 @@ def fill_site(path, charts):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "af-charts.html")
-    ap.add_argument("--site", type=Path, nargs="?", const=ROOT / "site" / "public" / "index.html",
+    ap.add_argument("--site", type=Path, nargs="?", const=ROOT / "site" / "public" / "autofocus" / "index.html",
                     help="also fill the <!-- chart:NAME --> blocks of the public summary page")
     args = ap.parse_args()
     ps = presses()

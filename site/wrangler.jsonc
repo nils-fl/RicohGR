@@ -1,8 +1,14 @@
 {
-  // Static summary page of the GR IIIx AF study, served as Worker static assets
-  // at gr.nflaschel.de. Deploy from this folder: npx wrangler deploy
-  "name": "gr-af-study",
-  "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public" },
-  "routes": [{ "pattern": "gr.nflaschel.de", "custom_domain": true }]
+  // The GR IIIx study pages (autofocus, snap meter), served as Worker static assets at
+  // nflaschel.de/gr/autofocus/ and /gr/snap-meter/. The overview at /gr/ and the rest of
+  // nflaschel.de come from the PersonalLandingPage repo; these routes take precedence over it.
+  // Deploy from this folder: wrangler deploy
+  // gr.nflaschel.de is a separate Worker (gr-af-study), last deployed from commit 04c3244.
+  "name": "gr-pages",
+  "compatibility_date": "2026-10-18",
+  "assets": { "directory": "./public", "base_path": "/gr" },
+  "routes": [
+    { "pattern": "nflaschel.de/gr/autofocus*", "zone_name": "nflaschel.de" },
+    { "pattern": "nflaschel.de/gr/snap-meter*", "zone_name": "nflaschel.de" }
+  ]
 }
